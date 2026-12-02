@@ -498,11 +498,53 @@ _vram_digit:
 	bne @row
 	rts
 
-; kbd_put(c): a key into the ROM's keyboard queue (the test build types
-; the high score's name with it)
+; kbd_put(c): a key into the ROM's keyboard queue
 .export _kbd_put
 _kbd_put:
 	jmp k_kbdbuf_put
+
+; kbd_type_box(): "GATE" and Return typed once Veranda's box is open, not
+; before it: a box empties the keyboard queues when it opens (Veranda's
+; DECISIONS V264), so keys typed ahead never reach it. Through
+; mouseSource (0 before: the X16 mouse), in the interrupt: when keyVector
+; is set (the box's: this program has none), the keys into the ROM's
+; queue and mouseSource 0 again. (The test build's high score name.)
+.ifdef PB_TEST
+KEYVEC  = $052B
+MSRC    = $0574
+.export _kbd_type_box
+_kbd_type_box:
+	php
+	sei
+	lda #<TypeSrc
+	sta MSRC
+	lda #>TypeSrc
+	sta MSRC+1
+	plp
+	rts
+TypeSrc:
+	lda KEYVEC
+	ora KEYVEC+1
+	beq @n
+	stz MSRC
+	stz MSRC+1
+	ldx #0
+@t:	lda typed,x
+	beq @n
+	phx
+	jsr k_kbdbuf_put
+	plx
+	inx
+	bra @t
+@n:	stz $02                 ; r0, r1: no move; no button
+	stz $03
+	stz $04
+	stz $05
+	lda #0
+	clc
+	rts
+typed:	.byte "GATE", 13, 0
+.endif
 
 ;---------------------------------------------------------------
 ; u8 scan(u8 cell): the shapes of the grid's cell whose boxes hold the

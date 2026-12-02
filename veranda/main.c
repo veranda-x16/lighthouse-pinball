@@ -546,6 +546,7 @@ static void info(void)
 
 #ifdef PB_TEST
 void __fastcall__ kbd_put(u8 c);
+void kbd_type_box(void);
 #endif
 
 static void game_over(void)
@@ -561,11 +562,7 @@ static void game_over(void)
     memset(name, 0, sizeof name);
     box_open();
 #ifdef PB_TEST
-    {
-        static const char typed[] = "GATE\r";
-        for (k = 0; typed[k]; ++k)
-            kbd_put(typed[k]);
-    }
+    kbd_type_box();                 /* "GATE", Return: once the box is open (Veranda V264) */
 #endif
     r5 = (u16)l1;
     r6 = (u16)name;
@@ -597,7 +594,8 @@ static const char t_son[] = "Sound: on", t_soff[] = "Sound: off";
 static VMENU(1) mlight = { 16, 0, 0, 0, VERTICAL | 1, { { "About Lighthouse Pinball", MENU_ACTION, m_about } } };
 static VMENU(3) mgame = { 16, 0, 0, 0, VERTICAL | 3, {
     { "New game\tEnter", MENU_ACTION, m_new }, { "High scores", MENU_ACTION, m_scores },
-    { "\x1fQuit", MENU_ACTION, m_quit } } };
+    { "\x1fQuit\tCtrl Q", MENU_ACTION, m_quit } } };   /* (V520: Veranda's kernel chooses it by its key; no keyVector:
+                                                       the boxes' Return and Esc need it free) */
 static VMENU(1) mopts = { 16, 0, 0, 0, VERTICAL | 1, { { t_son, MENU_ACTION, m_sound } } };
 static VMENU(3) mbar = { 0, 14, 0, 0, HORIZONTAL | UN_CONSTRAINED | 3, {
     { "Lighthouse", SUB_MENU, &mlight }, { "Game", SUB_MENU, &mgame }, { "Options", SUB_MENU, &mopts } } };
@@ -787,6 +785,7 @@ static void poll(void)
         vr_vram_load(rec_bank(REC_PIC));
         palette_game();
     }
+    sndOwner = !snd_mute && !menuNumber;    /* (Veranda V532: its sounds, not the Robot's) */
     if (menuNumber) {               /* a menu is open: the game waits */
         if (!paused)
             pause(1);

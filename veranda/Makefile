@@ -42,7 +42,7 @@ $(OUT)/pinball.cvt: $(OUT)/pinball.bin app.hdr
 
 test:
 	rm -f $(OUT)/pinball.bin
-	$(MAKE) OUT=$(OUT) CFLAGS="-DPB_TEST $(if $(SHOT),-DPB_SHOT=$(SHOT)) $(TESTFLAGS)" SCRIPT="$(SCRIPT)" all
+	$(MAKE) OUT=$(OUT) CFLAGS="-DPB_TEST --asm-define PB_TEST $(if $(SHOT),-DPB_SHOT=$(SHOT)) $(TESTFLAGS)" SCRIPT="$(SCRIPT)" all
 
 run: all
 	$(SDK)/tools/vrun "$(APP)"
